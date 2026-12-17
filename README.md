@@ -37,7 +37,7 @@ powershell -ExecutionPolicy Bypass -c "irm https://github.com/sarvesh4396/regatt
 cargo install --locked regatta
 ```
 
-Runs on macOS and Linux. On Windows, CI runs only the unit tests so far, so treat it as experimental.
+Runs on macOS and Linux. The ready-made Linux builds need glibc 2.35 or newer (Ubuntu 22.04, Debian 12); on older systems or Alpine, build it with `cargo install`. On Windows, CI runs only the unit tests so far, so treat it as experimental.
 
 You need `git` on `PATH`. The PR, promote and mirror commands also need the forge's CLI, logged in: [`gh`](https://cli.github.com/) for GitHub, [`glab`](https://gitlab.com/gitlab-org/cli) for GitLab (including self-hosted instances).
 

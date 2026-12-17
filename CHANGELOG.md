@@ -2,7 +2,7 @@
 
 Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-18)
 
 First public release.
 
