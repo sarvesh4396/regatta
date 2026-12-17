@@ -11,7 +11,7 @@ categories = ["command-line-utilities", "development-tools"]
 readme = "README.md"
 repository = "https://github.com/sarvesh4396/regatta"
 homepage = "https://github.com/sarvesh4396/regatta"
-exclude = ["/.github", "/bench"]
+exclude = ["/.github", "/bench", "/docs/demo"]
 
 [dependencies]
 anyhow = "1"

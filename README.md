@@ -2,6 +2,8 @@
 
 A fast, single-binary workspace for many git repos, built for humans and coding agents alike.
 
+![regatta showing the status of five repos, pulling them, and running git commands in each](docs/demo/demo.gif)
+
 **Try it with no setup:** run `regatta status` in any folder of git repos.
 
 **Using mani? Run `regatta import mani.yaml`.** gita, myrepos, meta, gitopolis and ghq users: see [Switching](#switching-from-another-tool).
