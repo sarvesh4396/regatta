@@ -1,0 +1,21 @@
+name: Bug report
+description: Something regatta did wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened, and what did you expect?
+      description: Include the command you ran and its full output. Remove private URLs and repo names.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: regatta.toml
+      description: The relevant part, or "none" if you ran without a config.
+      render: toml
+  - type: input
+    attributes:
+      label: Versions
+      description: Output of `regatta --version` and `git --version`, plus your operating system.
+    validations:
+      required: true

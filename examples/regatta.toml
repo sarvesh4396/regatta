@@ -1,0 +1,73 @@
+# regatta.toml: one file at the workspace root lists every repo.
+# Only `path` is required per repo; everything else is optional.
+
+[workspace]
+jobs = 16                    # repos processed at once (default: 2 × CPUs)
+forge = "github"             # "github" or "gitlab" for PRs/MRs (default: guessed from each URL)
+discover = true              # also use repos found on disk that this file doesn't list (default: false)
+
+[branches]                   # workspace-wide branch model
+main = "develop"             # feature branches start here and ship here
+perennial = ["staging", "production"]
+promote = ["develop", "staging", "production"]
+sync_strategy = "rebase"     # or "merge"
+
+[hooks]                      # run in each repo
+post_clone = "make setup"
+post_sync = "make deps"
+pre_push = "make lint"
+
+# ---- repos ----
+[repo.lib]
+path = "lib"
+url = "git@github.com:acme/lib.git"
+tags = ["rust", "core"]
+
+[repo.api]
+path = "services/api"
+url = "git@github.com:acme/api.git"
+tags = ["rust", "svc"]
+depends_on = ["lib"]         # `run` builds lib first; `--affected-since` includes api when lib changes
+env = { RUST_LOG = "info" }
+
+[repo.web]
+path = "services/web"
+url = "git@gitlab.example.com:acme/web.git"
+tags = ["node", "svc"]
+depends_on = ["api"]
+forge = "gitlab"             # overrides workspace.forge
+branches = { main = "main" } # overrides the workspace branch model
+hooks = { post_clone = "npm ci" }
+mirrors = ["git@github.com:acme/web.git"]   # copies of origin, overwritten by `regatta mirror --push`
+mirror_on_push = true        # `regatta push` also sends the current branch to them
+
+# ---- tasks: `regatta run build` ----
+[task.build]
+cmd = "make build"
+description = "Build every repo in dependency order"
+cache = true                 # skip repos whose tree hasn't changed since the last success
+
+[task.test]
+cmd = "make test"
+shell = "bash"
+env = { CI = "1" }
+
+# ---- remote machines: `regatta exec --remote box -- make test` ----
+[remote.box]
+host = "me@dev-box"
+root = "~/src/acme"
+
+# ---- org mirroring: `regatta mirror` ----
+[[mirror]]
+source = "github:acme"
+include = ["^svc-"]          # regexes on repo names
+exclude = ["-archive$"]
+on_deleted = "archive"       # or "keep" / "delete"
+
+[[mirror]]
+source = "gitlab:acme/platform"
+host = "gitlab.example.com"
+protocol = "https"
+path = "mirrors/platform"
+bare = true                  # `git clone --mirror` copies
+push_to = "git@backup.example.com:vault"

@@ -1,0 +1,41 @@
+[package]
+name = "regatta"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+resolver = "3"
+description = "A fast, single-binary workspace for many git repos, built for humans and coding agents alike"
+license = "MIT OR Apache-2.0"
+keywords = ["git", "multi-repo", "workspace", "cli", "mcp"]
+categories = ["command-line-utilities", "development-tools"]
+readme = "README.md"
+repository = "https://github.com/sarvesh4396/regatta"
+homepage = "https://github.com/sarvesh4396/regatta"
+exclude = ["/.github", "/bench"]
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4", features = ["derive", "env"] }
+clap_complete = "4"
+clap_mangen = "0.2"
+glob = "0.3"
+gix = { version = "0.90", default-features = false, features = ["status", "revision", "sha1"] }
+ratatui = "0.29"
+rayon = "1"
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serde_yaml_ng = "0.10"
+toml = "0.8"
+toml_edit = { version = "0.22", features = ["serde"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = true
+strip = true
+
+# Used by release builds (see dist-workspace.toml).
+[profile.dist]
+inherits = "release"

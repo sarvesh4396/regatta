@@ -1,0 +1,19 @@
+# Changelog
+
+Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
+
+## 0.1.0 (unreleased)
+
+First public release.
+
+- Works in any folder without a config: uses every repo found there, or the repo you're in.
+- `status`, `sync`, `exec` and `run` across repos, selected by name, tag, path or live git state.
+- `-v` shows each repo in full, `-q` shows only what needs attention.
+- Branches across repos, linked pull/merge requests on GitHub and GitLab, and merges in dependency order.
+- A branch model: `hack`, `ship`, `promote`, and `drift --fix` to merge hotfixes back.
+- `setup`: creates the configured long-lived branches that a repo's origin lacks.
+- Per-user defaults for `jobs`, `forge` and tasks in `~/.config/regatta/config.toml`.
+- Per-repo `mirrors`: copies on other hosts, updated by `mirror --push` or, with `mirror_on_push`, by every `push`.
+- Lockfile, campaigns, org and group mirroring, feature worktrees, cross-repo search and a terminal dashboard.
+- An MCP server for coding agents, and versioned JSON output for scripts, errors included.
+- Imports from mani, gita, myrepos, meta, gitopolis and ghq.
