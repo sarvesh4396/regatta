@@ -17,4 +17,4 @@ targets = [
 install-path = "CARGO_HOME"
 install-updater = false
 publish-jobs = ["./publish-crates-io", "homebrew"]
-github-custom-job-permissions = { "publish-crates-io" = { contents = "read" } }
+github-custom-job-permissions = { "publish-crates-io" = { contents = "read", id-token = "write" } }

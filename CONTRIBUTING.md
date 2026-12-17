@@ -28,7 +28,7 @@ CI runs all three and fails if `docs/CLI.md` is out of date.
 
 The tag makes `release.yml` build the binaries and installers, create the GitHub release, and publish to crates.io and the Homebrew tap. A crates.io version can be yanked but never replaced, so check that CI is green first. A prerelease tag such as `v0.2.0-rc.1` (with the same version in `Cargo.toml`) builds everything but skips crates.io and Homebrew.
 
-Publishing needs two repository secrets: `CARGO_REGISTRY_TOKEN`, a crates.io API token, and `HOMEBREW_TAP_TOKEN`, a GitHub token that can write to `sarvesh4396/homebrew-tap`. `release.yml` is generated: edit `dist-workspace.toml` and run `dist generate` instead.
+Publishing to crates.io uses [trusted publishing](https://crates.io/docs/trusted-publishing), set up in the crate's settings for the workflow `release.yml`. The Homebrew tap needs the repository secret `HOMEBREW_TAP_TOKEN`, a GitHub token that can write to `sarvesh4396/homebrew-tap`. `release.yml` is generated: edit `dist-workspace.toml` and run `dist generate` instead.
 
 ## License
 
