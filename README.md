@@ -271,15 +271,15 @@ All of these are good tools, and regatta borrows ideas from each of them.
 
 `status` across generated repos (20 files each, every tenth dirty), mean of 5 runs with [hyperfine](https://github.com/sharkdp/hyperfine). Same concurrency (20) for regatta and mani.
 
-macOS, 10-core Apple silicon:
+regatta 0.1.0 on macOS, 10-core Apple M4:
 
 | Repos | regatta | mani 0.35 | gita 0.16 | gfold 2026.9 |
 | --- | --- | --- | --- | --- |
-| 100 | 36 ms | 367 ms | 1.88 s | 41 ms |
-| 500 | 190 ms | 1.88 s | 9.23 s | 163 ms |
-| 1,000 | 392 ms | 5.46 s | 22.1 s | 324 ms |
+| 100 | 26 ms | 168 ms | 1.08 s | 29 ms |
+| 500 | 123 ms | 847 ms | 5.83 s | 113 ms |
+| 1,000 | 240 ms | 2.18 s | 10.3 s | 184 ms |
 
-regatta reads status in-process with [gitoxide](https://github.com/GitoxideLabs/gitoxide), so it starts no process per repo. It is 10–14× faster than mani and 50–60× faster than gita, and within 1.2× of gfold, which reports only clean or unclean. regatta also counts staged, modified, untracked and conflicted files, ahead/behind and stashes.
+regatta reads status in-process with [gitoxide](https://github.com/GitoxideLabs/gitoxide), so it starts no process per repo. It is 6–9× faster than mani and 40–47× faster than gita. gfold, which reports only clean or unclean, is about as fast up to 500 repos and 1.3× faster at 1,000. regatta also counts staged, modified, untracked and conflicted files, ahead/behind and stashes.
 
 Status output matches `git status` (a unit test compares the two across 14 repo states). Repos that gitoxide doesn't cover yet go through `git status` instead: submodules, sparse checkouts, and branches whose upstream is a local branch. Set `REGATTA_GIT_STATUS=cli` to use `git status` everywhere.
 
