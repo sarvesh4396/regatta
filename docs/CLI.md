@@ -42,7 +42,7 @@ Commands:
   help         Print this message or the help of the given subcommand(s)
 
 Options:
-  -C, --root <DIR>       Run as if regatta was started in DIR
+  -C, --root <DIR>       Run as if regatta was started in DIR, or use the repos in a VS Code .code-workspace file
   -j, --jobs <JOBS>      Repos processed at once [default: workspace.jobs, else 2 × CPUs]
   -o, --output <OUTPUT>  Output format [default: auto] [possible values: auto, stream, table, json, jsonl]
       --json             Shorthand for `--output json`
