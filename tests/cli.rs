@@ -902,3 +902,18 @@ fn drift_fix_works_after_setup() {
     fx.ok(&["drift", "--fix"]);
     fx.git(&fx.ws.join("lib"), &["switch", "--quiet", "development"]);
 }
+
+#[test]
+fn code_workspace_file_lists_repos() {
+    let fx = Fixture::new();
+    fx.ok(&["sync"]);
+    let file = fx.root.join("team.code-workspace");
+    std::fs::write(&file, r#"{"folders": [{"path": "ws/api"}, {"path": "ws/lib"}, {"path": "seed"}]}"#).unwrap();
+    let file = file.to_str().unwrap();
+    let out = fx.regatta_in(&fx.root, &["--json", "-C", file, "status"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    let repos: Vec<&str> = doc["data"].as_array().unwrap().iter().map(|r| r["repo"].as_str().unwrap()).collect();
+    assert_eq!(repos, ["api", "lib", "seed-api", "seed-lib", "web"]);
+    assert!(!fx.regatta_in(&fx.root, &["-C", file, "run", "order"]).status.success());
+}

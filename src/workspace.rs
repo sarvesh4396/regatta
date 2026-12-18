@@ -17,8 +17,12 @@ const SKIP_DIRS: [&str; 6] = [".git", "target", "node_modules", ".features", ".a
 pub const DEFAULT_SCAN_DEPTH: usize = 3;
 
 /// The workspace around `start`: from the nearest `regatta.toml`, else the git repo `start` is in,
-/// else every repo found under `start`. Nothing is written to disk.
-pub fn open(start: &Path) -> Result<Workspace> {
+/// else every repo found under `start`. A `.code-workspace` file as `start` uses the repos in its folders.
+/// Nothing is written to disk; `quiet` hides notes about skipped folders.
+pub fn open(start: &Path, quiet: bool) -> Result<Workspace> {
+    if is_code_workspace(start) {
+        return from_code_workspace(start, quiet);
+    }
     if let Some(root) = Workspace::find_root(start)? {
         return open_configured(&root);
     }
@@ -46,6 +50,66 @@ pub fn open_configured(root: &Path) -> Result<Workspace> {
         ws.config.repos.extend(found);
     }
     Ok(ws)
+}
+
+/// True when `path` is a VS Code `.code-workspace` file.
+pub fn is_code_workspace(path: &Path) -> bool {
+    path.extension().is_some_and(|e| e == "code-workspace") && path.is_file()
+}
+
+/// The repos behind a `.code-workspace` file's folders: each folder that is a repo, the repos under a folder
+/// that holds them, or the repo a folder lies inside. Folders with none of these are skipped.
+fn from_code_workspace(file: &Path, quiet: bool) -> Result<Workspace> {
+    let file = file.canonicalize()?;
+    let root = file.parent().unwrap_or(Path::new("/"));
+    let text = std::fs::read_to_string(&file)?;
+    // ponytail: plain JSON only; VS Code also accepts comments and trailing commas. Strip them here if users hit it.
+    let doc: serde_json::Value = serde_json::from_str(&text).map_err(|e| {
+        anyhow::anyhow!("cannot parse {}: {e} (comments and trailing commas aren't supported)", file.display())
+    })?;
+    let folders = doc.get("folders").and_then(|f| f.as_array()).cloned().unwrap_or_default();
+    let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
+    let mut used_names: BTreeSet<String> = BTreeSet::new();
+    let mut repos = Vec::new();
+    for folder in &folders {
+        let Some(path) = folder.get("path").and_then(|p| p.as_str()) else { continue };
+        let Ok(dir) = root.join(path).canonicalize() else {
+            if !quiet {
+                eprintln!("note: {path} in {} does not exist", file.display());
+            }
+            continue;
+        };
+        let (dirs, given_name) = if dir.join(".git").exists() {
+            (vec![dir.clone()], folder.get("name").and_then(|n| n.as_str()))
+        } else {
+            let below = discover(&dir, DEFAULT_SCAN_DEPTH, &[]);
+            let dirs = if below.is_empty() {
+                dir.ancestors().find(|d| d.join(".git").exists()).map(Path::to_path_buf).into_iter().collect()
+            } else {
+                below
+            };
+            (dirs, None)
+        };
+        if dirs.is_empty() && !quiet {
+            eprintln!("note: {path} in {} has no git repo", file.display());
+        }
+        for dir in dirs {
+            if !seen.insert(dir.clone()) {
+                continue;
+            }
+            let rel = dir.strip_prefix(root).unwrap_or(&dir).to_string_lossy().replace('\\', "/");
+            let base = given_name.map(str::to_string)
+                .unwrap_or_else(|| dir.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| rel.clone()));
+            let name = [base, rel.trim_start_matches('/').replace('/', "-")].into_iter()
+                .find(|n| !used_names.contains(n)).unwrap_or_else(|| rel.clone());
+            used_names.insert(name.clone());
+            repos.push((name, Repo { path: rel, ..Default::default() }));
+        }
+    }
+    if repos.is_empty() {
+        bail!("no git repos in the folders of {}", file.display());
+    }
+    without_config(root, repos)
 }
 
 fn without_config(root: &Path, repos: Vec<(String, Repo)>) -> Result<Workspace> {
@@ -391,5 +455,26 @@ mod tests {
         add_to_gitignore(dir.path(), &["lib"]).unwrap();
         let text = std::fs::read_to_string(dir.path().join(".gitignore")).unwrap();
         assert_eq!(text, "/target\n/api/\n/.regatta/\n/.features/\n/.archive/\n/lib/\n");
+    }
+
+    #[test]
+    fn code_workspace_folders_become_repos() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        for repo in ["a", "group/b", "group/c", "mono"] {
+            std::fs::create_dir_all(root.join(repo).join(".git")).unwrap();
+        }
+        std::fs::create_dir_all(root.join("mono/pkg")).unwrap();
+        std::fs::create_dir_all(root.join("docs")).unwrap();
+        let file = root.join("x.code-workspace");
+        let mono_pkg = root.join("mono/pkg").to_string_lossy().replace('\\', "/");
+        let doc = serde_json::json!({"folders": [
+            {"path": "a", "name": "Alpha"}, {"path": "group"}, {"path": mono_pkg}, {"path": "docs"}, {"path": "mono"}
+        ]});
+        std::fs::write(&file, doc.to_string()).unwrap();
+        let ws = open(&file, true).unwrap();
+        assert_eq!(ws.root, root);
+        let repos: Vec<(&str, &str)> = ws.config.repos.iter().map(|(n, r)| (n.as_str(), r.path.as_str())).collect();
+        assert_eq!(repos, [("Alpha", "a"), ("b", "group/b"), ("c", "group/c"), ("mono", "mono")]);
     }
 }

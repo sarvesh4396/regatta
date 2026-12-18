@@ -60,6 +60,7 @@ regatta status -v                       # each repo in turn: changed files, unpu
 regatta -q status                       # only repos with changes, or out of step with their upstream
 regatta pull                            # fetch everything and fast-forward what is safe to (same as `sync`)
 regatta exec -v -- git log --oneline -3 # any command, one block of output per repo
+regatta -C team.code-workspace pull     # the repos in a VS Code workspace's folders
 ```
 
 None of that needs a config. Without one, regatta uses the repo you're in, or else every repo up to 3 folders below the current one, and tells you which.
@@ -251,6 +252,7 @@ regatta grep -F 'func ParseConfig' --json
 | meta | `regatta import .meta` |
 | gitopolis | `regatta import .gitopolis.toml` (with tags and origin URLs) |
 | ghq, or any folder of clones | `regatta import ghq`, or `regatta import ~/src` |
+| VS Code multi-root workspace | `regatta -C team.code-workspace status` (folders that are repos, hold repos, or sit inside one) |
 
 ## How it compares
 

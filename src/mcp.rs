@@ -117,7 +117,7 @@ fn tools() -> Vec<Value> {
 fn call(start: &Path, jobs: Option<usize>, name: &str, args: &Value) -> Result<Value> {
     // These read or save workspace state, which needs a config to belong to.
     let needs_config = matches!(name, "run_task" | "feature_new" | "lock" | "lock_diff");
-    let ws = if needs_config { workspace::open_configured(&Workspace::require_root(start)?)? } else { workspace::open(start)? };
+    let ws = if needs_config { workspace::open_configured(&Workspace::require_root(start)?)? } else { workspace::open(start, true)? };
     let jobs = ws.jobs(jobs);
     let selection: Selection = serde_json::from_value(args.clone()).context("invalid selection arguments")?;
     let selected = select::select(&ws, &selection, jobs)?;

@@ -31,7 +31,7 @@ use std::time::Duration;
 #[derive(Parser)]
 #[command(name = "regatta", version, about = "A fast, single-binary workspace for many git repos, for humans and coding agents")]
 struct Cli {
-    /// Run as if regatta was started in DIR
+    /// Run as if regatta was started in DIR, or use the repos in a VS Code .code-workspace file
     #[arg(short = 'C', long, value_name = "DIR", global = true)]
     root: Option<PathBuf>,
     /// Repos processed at once [default: workspace.jobs, else 2 × CPUs]
@@ -407,9 +407,12 @@ fn start_dir(cli: &Cli) -> Result<PathBuf> {
 fn load(cli: &Cli) -> Result<(Workspace, usize)> {
     let start = start_dir(cli)?;
     let ws = if cli.command.needs_config() {
+        if workspace::is_code_workspace(&start) {
+            bail!("this command needs a regatta.toml; a .code-workspace file only lists repos (run `regatta init`)");
+        }
         workspace::open_configured(&Workspace::require_root(&start)?)?
     } else {
-        workspace::open(&start)?
+        workspace::open(&start, cli.quiet)?
     };
     if !ws.has_config && !cli.quiet {
         let mut repos = ws.config.repos.values();
