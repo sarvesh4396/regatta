@@ -6,6 +6,7 @@ Notable changes to regatta. Versions follow [semantic versioning](https://semver
 
 - Repo and mirror paths in `regatta.toml` may start with `~/`, meaning the home folder.
 - `--exclude 'dir/**'` (in `init`, and wherever repos are found by looking) also skips `dir` itself, not only what's inside it.
+- `--dirty`, `--ahead`, `--behind`, `--on-branch` and `--stale` say how many repos they skipped for not being cloned, instead of leaving them out silently.
 
 ## 0.1.1 (2026-12-18)
 

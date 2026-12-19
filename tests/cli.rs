@@ -917,3 +917,17 @@ fn code_workspace_file_lists_repos() {
     assert_eq!(repos, ["api", "lib", "seed-api", "seed-lib", "web"]);
     assert!(!fx.regatta_in(&fx.root, &["-C", file, "run", "order"]).status.success());
 }
+
+#[test]
+fn state_filters_report_repos_that_are_not_cloned() {
+    let fx = Fixture::new();
+    fx.ok(&["-r", "lib", "sync"]);
+    let out = fx.regatta_in(&fx.ws, &["--json", "--stale", "0d", "list"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(Fixture::names(doc["data"].as_array().unwrap(), "name"), ["lib"]);
+    let note = String::from_utf8_lossy(&out.stderr);
+    assert!(note.contains("2 repo(s) not cloned"), "{note}");
+    let out = fx.regatta_in(&fx.ws, &["list"]);
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("not cloned"));
+}
