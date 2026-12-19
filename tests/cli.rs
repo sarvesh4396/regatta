@@ -917,3 +917,33 @@ fn code_workspace_file_lists_repos() {
     assert_eq!(repos, ["api", "lib", "seed-api", "seed-lib", "web"]);
     assert!(!fx.regatta_in(&fx.root, &["-C", file, "run", "order"]).status.success());
 }
+
+#[test]
+fn state_filters_report_repos_that_are_not_cloned() {
+    let fx = Fixture::new();
+    fx.ok(&["-r", "lib", "sync"]);
+    let out = fx.regatta_in(&fx.ws, &["--json", "--stale", "0d", "list"]);
+    assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(Fixture::names(doc["data"].as_array().unwrap(), "name"), ["lib"]);
+    let note = String::from_utf8_lossy(&out.stderr);
+    assert!(note.contains("2 repo(s) not cloned"), "{note}");
+    let out = fx.regatta_in(&fx.ws, &["list"]);
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("not cloned"));
+}
+
+#[test]
+fn git_aliases_run_as_commands() {
+    let fx = Fixture::new();
+    fx.ok(&["sync"]);
+    std::fs::write(fx.root.join("gitconfig"), "[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[alias]\n\tlast = log -1\n").unwrap();
+    let out = fx.regatta_in(&fx.ws, &["-r", "lib", "last", "--format=%s by %an"]);
+    let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success() && stdout.contains("init by Test") && !stdout.contains("api"), "{stdout}\n{stderr}");
+    assert!(stderr.contains("git alias last = log -1, in 1 repo(s)"), "{stderr}");
+
+    let out = fx.regatta_in(&fx.ws, &["--dry-run", "last"]);
+    assert!(out.status.success() && out.stdout.is_empty(), "{}", String::from_utf8_lossy(&out.stdout));
+    let out = fx.regatta_in(&fx.ws, &["nosuch"]);
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("no git alias `nosuch`"));
+}

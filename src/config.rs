@@ -7,6 +7,20 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub const CONFIG_FILE: &str = "regatta.toml";
+/// The same file under a hidden name, for workspaces such as a home folder.
+pub const HIDDEN_CONFIG_FILE: &str = ".regatta.toml";
+
+/// The workspace file in `root`: `regatta.toml`, or `.regatta.toml` when only that one exists.
+/// Fails when both exist, since either could be the one meant.
+pub fn config_file(root: &Path) -> Result<PathBuf> {
+    let plain = root.join(CONFIG_FILE);
+    let hidden = root.join(HIDDEN_CONFIG_FILE);
+    match (plain.is_file(), hidden.is_file()) {
+        (true, true) => bail!("found both {CONFIG_FILE} and {HIDDEN_CONFIG_FILE} in {}; keep one", root.display()),
+        (false, true) => Ok(hidden),
+        _ => Ok(plain),
+    }
+}
 pub const DEFAULT_MAIN_BRANCH: &str = "main";
 
 #[derive(Serialize, Deserialize, Default, Clone, Debug)]
@@ -254,6 +268,14 @@ pub struct Workspace {
     pub has_config: bool,
 }
 
+/// `path` with a leading `~/` replaced by the user's home folder.
+fn expand_home(path: &str) -> String {
+    match path.strip_prefix("~/") {
+        Some(rest) => crate::import::home().join(rest).to_string_lossy().to_string(),
+        None => path.to_string(),
+    }
+}
+
 impl Workspace {
     /// Finds `regatta.toml` in `start` or the nearest parent folder and loads it.
     pub fn discover(start: &Path) -> Result<Self> {
@@ -266,16 +288,22 @@ impl Workspace {
             .with_context(|| format!("no {CONFIG_FILE} in {} or any parent folder; run `regatta init`", start.display()))
     }
 
-    /// `start` or the nearest parent folder that holds a `regatta.toml`.
+    /// `start` or the nearest parent folder that holds a `regatta.toml` or `.regatta.toml`.
     pub fn find_root(start: &Path) -> Result<Option<PathBuf>> {
         let start = start.canonicalize().with_context(|| format!("cannot open {}", start.display()))?;
-        Ok(start.ancestors().find(|dir| dir.join(CONFIG_FILE).is_file()).map(Path::to_path_buf))
+        Ok(start.ancestors().find(|dir| dir.join(CONFIG_FILE).is_file() || dir.join(HIDDEN_CONFIG_FILE).is_file()).map(Path::to_path_buf))
     }
 
     pub fn load(root: &Path) -> Result<Self> {
-        let file = root.join(CONFIG_FILE);
+        let file = config_file(root)?;
         let text = std::fs::read_to_string(&file).with_context(|| format!("cannot read {}", file.display()))?;
-        let config: Config = toml::from_str(&text).with_context(|| format!("invalid {}", file.display()))?;
+        let mut config: Config = toml::from_str(&text).with_context(|| format!("invalid {}", file.display()))?;
+        for repo in config.repos.values_mut() {
+            repo.path = expand_home(&repo.path);
+        }
+        for mirror in &mut config.mirrors {
+            mirror.path = mirror.path.as_deref().map(expand_home);
+        }
         for (name, repo) in &config.repos {
             for dep in &repo.depends_on {
                 if !config.repos.contains_key(dep) {
@@ -396,7 +424,7 @@ fn implicit_table<'a>(doc: &'a mut toml_edit::DocumentMut, key: &str) -> Result<
 }
 
 fn edit_config(root: &Path, f: impl FnOnce(&mut toml_edit::DocumentMut) -> Result<()>) -> Result<()> {
-    let file = root.join(CONFIG_FILE);
+    let file = config_file(root)?;
     let text = match std::fs::read_to_string(&file) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
@@ -410,6 +438,33 @@ fn edit_config(root: &Path, f: impl FnOnce(&mut toml_edit::DocumentMut) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_hidden_config_file_works_alone_and_conflicts_with_the_plain_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        std::fs::write(root.join(HIDDEN_CONFIG_FILE), "# mine\n[repo.a]\npath = \"a\"\n").unwrap();
+        std::fs::create_dir(root.join("a")).unwrap();
+        assert_eq!(Workspace::find_root(&root.join("a")).unwrap(), Some(root.clone()));
+        assert!(Workspace::load(&root).unwrap().config.repos.contains_key("a"));
+        Workspace::add_entries(&root, &[("b".into(), Repo { path: "b".into(), ..Default::default() })], &[]).unwrap();
+        let text = std::fs::read_to_string(root.join(HIDDEN_CONFIG_FILE)).unwrap();
+        assert!(text.starts_with("# mine") && text.contains("[repo.b]"), "{text}");
+        assert!(!root.join(CONFIG_FILE).exists());
+
+        std::fs::write(root.join(CONFIG_FILE), "").unwrap();
+        let error = Workspace::load(&root).unwrap_err().to_string();
+        assert!(error.contains("found both"), "{error}");
+    }
+
+    #[test]
+    fn paths_starting_with_tilde_are_in_the_home_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(CONFIG_FILE), "[repo.a]\npath = \"~/src/a\"\n[repo.b]\npath = \"b\"\n").unwrap();
+        let ws = Workspace::load(dir.path()).unwrap();
+        assert_eq!(ws.repo_dir(&ws.config.repos["a"]), crate::import::home().join("src/a"));
+        assert_eq!(ws.repo_dir(&ws.config.repos["b"]), dir.path().join("b"));
+    }
 
     #[test]
     fn add_entries_keeps_comments_and_existing_repos() {

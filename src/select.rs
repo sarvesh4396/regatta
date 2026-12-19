@@ -87,6 +87,15 @@ pub fn select(ws: &Workspace, sel: &Selection, jobs: usize) -> Result<Vec<Select
         })
         .collect();
 
+    // Live-state filters can't look at repos that aren't on disk; say so instead of dropping them silently.
+    if sel.dirty || sel.ahead || sel.behind || sel.on_branch.is_some() || sel.stale.is_some() {
+        let listed = selected.len();
+        selected.retain(|s| s.dir.join(".git").exists());
+        let missing = listed - selected.len();
+        if missing > 0 {
+            eprintln!("note: {missing} repo(s) not cloned, so --dirty, --ahead, --behind, --on-branch and --stale skip them; `regatta sync` clones them");
+        }
+    }
     if sel.dirty || sel.ahead || sel.behind || sel.on_branch.is_some() {
         let statuses = exec::par_map(jobs, &selected, |s| git::status(&s.name, &s.dir));
         let mut keep = statuses.iter().map(|st| {

@@ -174,7 +174,7 @@ pub fn discover(root: &Path, depth: usize, excludes: &[glob::Pattern]) -> Vec<Pa
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             let rel = path.strip_prefix(root).unwrap_or(&path).to_string_lossy().replace('\\', "/");
-            if !path.is_dir() || SKIP_DIRS.contains(&name.as_str()) || excludes.iter().any(|g| g.matches(&rel)) {
+            if !path.is_dir() || SKIP_DIRS.contains(&name.as_str()) || excludes.iter().any(|g| g.matches(&rel) || g.matches(&format!("{rel}/"))) {
                 continue;
             }
             if path.join(".git").exists() {
@@ -191,7 +191,7 @@ pub fn discover(root: &Path, depth: usize, excludes: &[glob::Pattern]) -> Vec<Pa
 /// Writes discovered repos into `regatta.toml` (created or extended) and ignores them in a parent repo.
 pub fn init(root: &Path, depth: usize, excludes: &[String]) -> Result<Vec<String>> {
     let patterns = excludes.iter().map(|e| glob::Pattern::new(e)).collect::<Result<Vec<_>, _>>()?;
-    let existing = if root.join(CONFIG_FILE).exists() { Workspace::load(root)?.config } else { Config::default() };
+    let existing = if crate::config::config_file(root)?.exists() { Workspace::load(root)?.config } else { Config::default() };
     let mut repos = unlisted_repos(root, &existing, depth, &patterns);
     for (_, repo) in &mut repos {
         repo.url = origin_url(&root.join(&repo.path));
@@ -436,6 +436,16 @@ pub fn fuzzy_find<'a>(names: impl Iterator<Item = &'a String> + Clone, query: &s
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_exclude_ending_in_globstar_skips_the_folder_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        for repo in [".hidden", "shown"] {
+            std::fs::create_dir_all(dir.path().join(repo).join(".git")).unwrap();
+        }
+        let found = discover(dir.path(), 3, &[glob::Pattern::new(".*/**").unwrap()]);
+        assert_eq!(found, vec![dir.path().join("shown")]);
+    }
 
     #[test]
     fn fuzzy_prefers_exact_then_prefix_then_substring() {
