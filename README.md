@@ -128,6 +128,8 @@ bare = false                       # true = `git clone --mirror` backups instead
 push_to = "git@backup.example:acme"   # `mirror --push` sends each repo to <push_to>/<name>.git
 ```
 
+Repo paths are relative to `regatta.toml`'s folder, absolute, or start with `~/` for your home folder.
+
 `regatta init`, `import` and `mirror` add entries without disturbing your comments or layout. A misspelled key is an error, not silently ignored.
 
 Defaults for all your workspaces go in `~/.config/regatta/config.toml` (or under `$XDG_CONFIG_HOME`). The file is optional, and a workspace's own `regatta.toml` wins:

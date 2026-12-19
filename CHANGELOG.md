@@ -2,6 +2,11 @@
 
 Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
 
+## Unreleased
+
+- Repo and mirror paths in `regatta.toml` may start with `~/`, meaning the home folder.
+- `--exclude 'dir/**'` (in `init`, and wherever repos are found by looking) also skips `dir` itself, not only what's inside it.
+
 ## 0.1.1 (2026-12-18)
 
 - `-C` takes a VS Code `.code-workspace` file: its folders become the repos (a folder that is a repo, holds repos, or sits inside one).

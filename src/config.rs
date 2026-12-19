@@ -254,6 +254,14 @@ pub struct Workspace {
     pub has_config: bool,
 }
 
+/// `path` with a leading `~/` replaced by the user's home folder.
+fn expand_home(path: &str) -> String {
+    match path.strip_prefix("~/") {
+        Some(rest) => crate::import::home().join(rest).to_string_lossy().to_string(),
+        None => path.to_string(),
+    }
+}
+
 impl Workspace {
     /// Finds `regatta.toml` in `start` or the nearest parent folder and loads it.
     pub fn discover(start: &Path) -> Result<Self> {
@@ -275,7 +283,13 @@ impl Workspace {
     pub fn load(root: &Path) -> Result<Self> {
         let file = root.join(CONFIG_FILE);
         let text = std::fs::read_to_string(&file).with_context(|| format!("cannot read {}", file.display()))?;
-        let config: Config = toml::from_str(&text).with_context(|| format!("invalid {}", file.display()))?;
+        let mut config: Config = toml::from_str(&text).with_context(|| format!("invalid {}", file.display()))?;
+        for repo in config.repos.values_mut() {
+            repo.path = expand_home(&repo.path);
+        }
+        for mirror in &mut config.mirrors {
+            mirror.path = mirror.path.as_deref().map(expand_home);
+        }
         for (name, repo) in &config.repos {
             for dep in &repo.depends_on {
                 if !config.repos.contains_key(dep) {
@@ -410,6 +424,15 @@ fn edit_config(root: &Path, f: impl FnOnce(&mut toml_edit::DocumentMut) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn paths_starting_with_tilde_are_in_the_home_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join(CONFIG_FILE), "[repo.a]\npath = \"~/src/a\"\n[repo.b]\npath = \"b\"\n").unwrap();
+        let ws = Workspace::load(dir.path()).unwrap();
+        assert_eq!(ws.repo_dir(&ws.config.repos["a"]), crate::import::home().join("src/a"));
+        assert_eq!(ws.repo_dir(&ws.config.repos["b"]), dir.path().join("b"));
+    }
 
     #[test]
     fn add_entries_keeps_comments_and_existing_repos() {
