@@ -931,3 +931,19 @@ fn state_filters_report_repos_that_are_not_cloned() {
     let out = fx.regatta_in(&fx.ws, &["list"]);
     assert!(!String::from_utf8_lossy(&out.stderr).contains("not cloned"));
 }
+
+#[test]
+fn git_aliases_run_as_commands() {
+    let fx = Fixture::new();
+    fx.ok(&["sync"]);
+    std::fs::write(fx.root.join("gitconfig"), "[user]\n\tname = Test\n\temail = test@example.com\n[init]\n\tdefaultBranch = main\n[alias]\n\tlast = log -1\n").unwrap();
+    let out = fx.regatta_in(&fx.ws, &["-r", "lib", "last", "--format=%s by %an"]);
+    let (stdout, stderr) = (String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    assert!(out.status.success() && stdout.contains("init by Test") && !stdout.contains("api"), "{stdout}\n{stderr}");
+    assert!(stderr.contains("git alias last = log -1, in 1 repo(s)"), "{stderr}");
+
+    let out = fx.regatta_in(&fx.ws, &["--dry-run", "last"]);
+    assert!(out.status.success() && out.stdout.is_empty(), "{}", String::from_utf8_lossy(&out.stdout));
+    let out = fx.regatta_in(&fx.ws, &["nosuch"]);
+    assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("no git alias `nosuch`"));
+}

@@ -355,7 +355,7 @@ enum LockCmd {
     Diff,
 }
 
-#[derive(clap::Args)]
+#[derive(clap::Args, Default)]
 struct RunArgs {
     /// Stop starting new repos after the first failure
     #[arg(long)]
@@ -732,8 +732,25 @@ fn run(cli: Cli) -> Result<ExitCode> {
             if let Ok(ws) = Workspace::discover(&start_dir(&cli)?) {
                 command.env("REGATTA_ROOT", &ws.root);
             }
-            let status = command.status().with_context(|| format!("unknown command `{name}` (no `regatta-{name}` on PATH)"))?;
-            return Ok(ExitCode::from(status.code().unwrap_or(1).clamp(0, 255) as u8));
+            match command.status() {
+                Ok(status) => return Ok(ExitCode::from(status.code().unwrap_or(1).clamp(0, 255) as u8)),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(e).with_context(|| format!("cannot run `regatta-{name}`")),
+            }
+            // No plugin: a git alias of that name runs in each selected repo, like `exec -- git NAME ...`.
+            let alias = git::run("git", &start_dir(&cli)?, &["config", "--get", &format!("alias.{name}")]).unwrap_or_default();
+            if alias.is_empty() {
+                bail!("unknown command `{name}` (no `regatta-{name}` on PATH and no git alias `{name}`)");
+            }
+            let (ws, jobs, selected) = load_selected(&cli)?;
+            eprintln!("git alias {name} = {alias}, in {} repo(s)", selected.len());
+            if cli.dry_run {
+                return Ok(ExitCode::SUCCESS);
+            }
+            // ponytail: POSIX quoting only; on Windows (cmd) arguments with spaces or quotes may split.
+            let words: Vec<String> = args.iter().map(|a| if a.chars().all(|c| c.is_ascii_alphanumeric() || "-_./=:@%+,".contains(c)) { a.clone() } else { exec::shell_quote(a) }).collect();
+            let job = exec::Job { cmd: format!("git {}", words.join(" ")), shell: None, env: Default::default(), cache_as: None };
+            return run_job(&ws, &selected, &job, &RunArgs::default(), false, jobs, &cli);
         }
         Cmd::Graph => {
             let (ws, _, selected) = load_selected(&cli)?;

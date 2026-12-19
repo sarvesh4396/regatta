@@ -47,6 +47,7 @@ Optional shell setup (`rcd <repo>` to jump into a repo, `rgt` as a short alias):
 
 ```sh
 eval "$(regatta shell-init zsh)"              # or bash; fish: regatta shell-init fish | source
+git config --global alias.rgt '!regatta'      # `git rgt status` works too
 regatta completions zsh > ~/.zfunc/_regatta   # bash, zsh, fish, powershell, elvish
 regatta man > regatta.1
 ```
@@ -177,7 +178,7 @@ Every command takes the same selection flags, and they combine:
 | Mirrors | `mirror [--push]` (GitHub orgs, GitLab groups, and each repo's own `mirrors`) |
 | Agents | `serve --mcp`, `feature new/list/rm` |
 | Search | `grep PATTERN [-i] [-F]` |
-| Extending | any `regatta-NAME` on `PATH` runs as `regatta NAME`, with `REGATTA_ROOT` set |
+| Extending | any `regatta-NAME` on `PATH` runs as `regatta NAME`, with `REGATTA_ROOT` set; otherwise a git alias `NAME` runs as `git NAME` in each selected repo (built-in commands win, `--dry-run` shows what it would run) |
 
 Global flags: `-v` (each repo in full), `-q` (only what needs attention), `-C DIR` (run as if in DIR), `-j N`, `-o stream|table|json|jsonl`, `--json`, `--dry-run` (describes pushes, PRs and other remote changes instead of making them).
 

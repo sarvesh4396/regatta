@@ -4,6 +4,7 @@ Notable changes to regatta. Versions follow [semantic versioning](https://semver
 
 ## Unreleased
 
+- A git alias runs as a regatta command in each selected repo: with `alias.lg` set, `regatta lg` runs `git lg` everywhere. Built-in commands and `regatta-NAME` plugins come first; `--dry-run` only names the alias.
 - The workspace file may be named `.regatta.toml`. Having both names in one folder is an error.
 - Repo and mirror paths in `regatta.toml` may start with `~/`, meaning the home folder.
 - `--exclude 'dir/**'` (in `init`, and wherever repos are found by looking) also skips `dir` itself, not only what's inside it.
