@@ -191,7 +191,7 @@ pub fn discover(root: &Path, depth: usize, excludes: &[glob::Pattern]) -> Vec<Pa
 /// Writes discovered repos into `regatta.toml` (created or extended) and ignores them in a parent repo.
 pub fn init(root: &Path, depth: usize, excludes: &[String]) -> Result<Vec<String>> {
     let patterns = excludes.iter().map(|e| glob::Pattern::new(e)).collect::<Result<Vec<_>, _>>()?;
-    let existing = if root.join(CONFIG_FILE).exists() { Workspace::load(root)?.config } else { Config::default() };
+    let existing = if crate::config::config_file(root)?.exists() { Workspace::load(root)?.config } else { Config::default() };
     let mut repos = unlisted_repos(root, &existing, depth, &patterns);
     for (_, repo) in &mut repos {
         repo.url = origin_url(&root.join(&repo.path));

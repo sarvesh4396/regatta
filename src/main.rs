@@ -437,7 +437,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Cmd::Init { depth, exclude } => {
             let root = start_dir(&cli)?.canonicalize()?;
             let added = workspace::init(&root, *depth, exclude)?;
-            let file = root.join(config::CONFIG_FILE);
+            let file = config::config_file(&root)?;
             if output.is_json() {
                 out::print_json(output, &[serde_json::json!({"config": file, "added": added})]);
                 return Ok(ExitCode::SUCCESS);
@@ -454,7 +454,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
             };
             let imported = import::import(source, &root)?;
             let added = Workspace::add_entries(&root, &imported.repos, &imported.tasks)?;
-            let file = root.join(config::CONFIG_FILE);
+            let file = config::config_file(&root)?;
             if output.is_json() {
                 let row = serde_json::json!({
                     "config": file,

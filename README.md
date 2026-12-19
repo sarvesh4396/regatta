@@ -69,7 +69,7 @@ Run `regatta init` to write those repos to `regatta.toml` once you want tags, ta
 
 ## Configuration
 
-`regatta.toml` at the workspace root (a full example with every option: [examples/regatta.toml](examples/regatta.toml)):
+`regatta.toml` at the workspace root, or `.regatta.toml` if you'd rather keep it hidden, as in a home folder (a full example with every option: [examples/regatta.toml](examples/regatta.toml)):
 
 ```toml
 [workspace]
