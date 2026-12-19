@@ -2,7 +2,7 @@
 
 Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
 
-## Unreleased
+## 0.1.2 (2026-12-19)
 
 - A git alias runs as a regatta command in each selected repo: with `alias.lg` set, `regatta lg` runs `git lg` everywhere. Built-in commands and `regatta-NAME` plugins come first; `--dry-run` only names the alias.
 - The workspace file may be named `.regatta.toml`. Having both names in one folder is an error.
