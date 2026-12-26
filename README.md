@@ -158,6 +158,7 @@ Every command takes the same selection flags, and they combine:
 | `-t 'svc && !legacy'` | a tag expression: `&&`, `\|\|`, `!` and parentheses; a comma means "or" |
 | `--path 'services/*'` | a glob on the repo path |
 | `--cwd` | the repo you're in, or the repos under the current folder |
+| `--here` | like `--cwd`, but only repos that are cloned |
 | `--dirty`, `--ahead`, `--behind` | live git state |
 | `--on-branch feat-x` | repos currently on a branch |
 | `--stale 30d` | no commit for 30 days (`h`, `d`, `w` also work) |

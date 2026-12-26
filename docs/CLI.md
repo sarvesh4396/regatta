@@ -57,6 +57,7 @@ Repo selection:
   -t, --tags <EXPR>           Tag expression: `svc && !legacy`, `(a || b) && c`; a comma means "or"
       --path <GLOB>           Glob on the repo path, e.g. `services/*`
       --cwd                   Only repos containing, or inside, the current folder
+      --here                  Like --cwd, but only repos that are cloned
       --dirty                 Only repos with uncommitted changes
       --ahead                 Only repos with commits their upstream lacks
       --behind                Only repos missing commits from their upstream

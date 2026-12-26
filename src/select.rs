@@ -23,6 +23,9 @@ pub struct Selection {
     /// Only repos containing, or inside, the current folder
     #[arg(long, global = true)]
     pub cwd: bool,
+    /// Like --cwd, but only repos that are cloned
+    #[arg(long, global = true)]
+    pub here: bool,
     /// Only repos with uncommitted changes
     #[arg(long, global = true)]
     pub dirty: bool,
@@ -66,7 +69,7 @@ pub fn select(ws: &Workspace, sel: &Selection, jobs: usize) -> Result<Vec<Select
     }
     let campaign_repos: Option<BTreeSet<String>> =
         sel.campaign.as_deref().map(|c| campaign::load(ws, c)).transpose()?.map(|c| c.repos.into_iter().collect());
-    let cwd = if sel.cwd { Some(std::env::current_dir()?.canonicalize()?) } else { None };
+    let cwd = if sel.cwd || sel.here { Some(std::env::current_dir()?.canonicalize()?) } else { None };
 
     let mut selected: Vec<Selected> = ws
         .config
@@ -79,6 +82,7 @@ pub fn select(ws: &Workspace, sel: &Selection, jobs: usize) -> Result<Vec<Select
                 && campaign_repos.as_ref().is_none_or(|c| c.contains(*name))
         })
         .map(|(name, repo)| Selected { name: name.clone(), repo: repo.clone(), dir: ws.repo_dir(repo) })
+        .filter(|s| !sel.here || s.dir.join(".git").exists())
         .filter(|s| {
             cwd.as_ref().is_none_or(|cwd| {
                 let dir = s.dir.canonicalize().unwrap_or_else(|_| s.dir.clone());

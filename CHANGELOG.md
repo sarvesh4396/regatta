@@ -2,6 +2,10 @@
 
 Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
 
+## 0.1.3 (unreleased)
+
+- `--here` selects the repos under the current folder (or the one you're in) that are cloned. `--cwd` still includes configured repos that aren't, so `sync --cwd` can clone them.
+
 ## 0.1.2 (2026-12-19)
 
 - A git alias runs as a regatta command in each selected repo: with `alias.lg` set, `regatta lg` runs `git lg` everywhere. Built-in commands and `regatta-NAME` plugins come first; `--dry-run` only names the alias.
