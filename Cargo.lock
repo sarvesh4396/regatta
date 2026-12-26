@@ -1894,7 +1894,7 @@ dependencies = [
 
 [[package]]
 name = "regatta"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "clap",

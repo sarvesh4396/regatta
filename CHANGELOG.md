@@ -2,7 +2,7 @@
 
 Notable changes to regatta. Versions follow [semantic versioning](https://semver.org/); before 1.0, a minor version may break things, and says so here. The JSON output has its own version, `schema_version`.
 
-## 0.1.3 (unreleased)
+## 0.1.3 (2026-12-26)
 
 - `--here` selects the repos under the current folder (or the one you're in) that are cloned. `--cwd` still includes configured repos that aren't, so `sync --cwd` can clone them.
 
