@@ -947,3 +947,18 @@ fn git_aliases_run_as_commands() {
     let out = fx.regatta_in(&fx.ws, &["nosuch"]);
     assert!(!out.status.success() && String::from_utf8_lossy(&out.stderr).contains("no git alias `nosuch`"));
 }
+
+#[test]
+fn here_selects_only_cloned_repos_under_the_current_folder() {
+    let fx = Fixture::new();
+    fx.ok(&["-r", "lib", "-r", "api", "sync"]);
+    let out = fx.regatta_in(&fx.ws, &["--here", "list"]);
+    assert!(out.status.success());
+    assert!(!String::from_utf8_lossy(&out.stderr).contains("not cloned"));
+    assert_eq!(Fixture::names(&fx.json(&["--here", "list"]), "name"), ["api", "lib"]);
+    assert_eq!(Fixture::names(&fx.json(&["--here", "-t", "svc", "list"]), "name"), ["api"]);
+    assert_eq!(Fixture::names(&fx.json(&["--cwd", "list"]), "name"), ["api", "lib", "web"]);
+    let out = fx.regatta_in(&fx.ws.join("lib"), &["--json", "--here", "list"]);
+    let doc: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(Fixture::names(doc["data"].as_array().unwrap(), "name"), ["lib"]);
+}
